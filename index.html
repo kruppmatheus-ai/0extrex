@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mediador Social | Web Soluções</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0b0f19">
+    <style>
+        /* --- DESIGN SYSTEM --- */
+        :root {
+            --bg-principal: #0b0f19;
+            --bg-card: #151c2c;
+            --bg-input: #1e2640;
+            --cor-primaria: #8b5cf6;
+            --cor-secundaria: #3b82f6;
+            --cor-sucesso: #10b981;
+            --cor-alerta: #ef4444;
+            --texto-principal: #f3f4f6;
+            --texto-secundario: #9ca3af;
+            --borda: #263354;
+            --gradiente: linear-gradient(135deg, var(--cor-primaria) 0%, var(--cor-secundaria) 100%);
+            --gradiente-alerta: linear-gradient(135deg, #ef4444 0%, #f97316 100%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+
+        body {
+            background-color: var(--bg-principal);
+            color: var(--texto-principal);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .app-container {
+            flex: 1;
+            max-width: 500px;
+            width: 100%;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-principal);
+            position: relative;
+            height: 100%;
+        }
+
+        header {
+            padding: 20px;
+            background: var(--bg-card);
+            border-bottom: 1px solid var(--borda);
+            text-align: center;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 {
+            font-size: 1.2rem;
+            background: var(--gradiente);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .btn-resgate {
+            background: var(--bg-input);
+            border: 1px solid var(--cor-alerta);
+            color: var(--cor-alerta);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            cursor: pointer;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        .conteudo {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            padding-bottom: 80px; /* Espaço para o menu */
+        }
+
+        .page { display: none; animation: fadeIn 0.3s; }
+        .page.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--borda);
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; font-size: 0.85rem; color: var(--texto-secundario); margin-bottom: 5px; }
+        .form-group input, .form-group select {
+            width: 100%; padding: 12px; background: var(--bg-input); border: 1px solid var(--borda);
+            border-radius: 8px; color: white; outline: none; font-size: 1rem;
+        }
+
+        .btn-principal {
+            background: var(--gradiente); color: white; border: none; border-radius: 8px;
+            padding: 15px; width: 100%; font-size: 1rem; font-weight: bold; cursor: pointer;
+            margin-top: 10px;
+        }
+
+        .btn-alerta { background: var(--gradiente-alerta); }
+
+        nav.menu-inferior {
+            display: flex; justify-content: space-around; background: var(--bg-card);
+            border-top: 1px solid var(--borda); position: absolute; bottom: 0; width: 100%; padding: 10px 0;
+            padding-bottom: env(safe-area-inset-bottom, 10px);
+        }
+
+        .menu-item {
+            background: none; border: none; color: var(--texto-secundario); font-size: 0.75rem;
+            display: flex; flex-direction: column; align-items: center; gap: 4px; cursor: pointer;
+        }
+        .menu-item.active { color: var(--cor-primaria); }
+        .menu-item span { font-size: 1.2rem; }
+
+        footer { text-align: center; padding: 10px; font-size: 0.7rem; color: #4b5563; }
+
+        /* TELA DE RESGATE (Falsa Emergência) */
+        #tela-resgate {
+            display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh;
+            background: #ef4444; z-index: 9999; flex-direction: column; justify-content: center;
+            align-items: center; color: white; font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="app-container">
+        <header>
+            <h1>Mediador Social</h1>
+            <button class="btn-resgate" onclick="ativarResgate()">🚨 SAÍDA DE EMERGÊNCIA</button>
+        </header>
+
+        <div class="conteudo">
+            <div id="aba-home" class="page active">
+                <div class="card" style="text-align: center;">
+                    <h3 style="color: var(--texto-secundario); font-size: 0.9rem;">Interações Salvas Hoje</h3>
+                    <div style="font-size: 2.5rem; font-weight: bold; margin: 10px 0; color: var(--cor-primaria);">7</div>
+                    <p style="font-size: 0.8rem; color: var(--texto-secundario);">Seu escudo social está ativo.</p>
+                </div>
+                <div class="card" onclick="navegar('aba-cobrar')" style="cursor:pointer; border-left: 4px solid var(--cor-sucesso);">
+                    <h3>💸 Cobrança Amigável</h3>
+                    <p style="font-size: 0.8rem; color: var(--texto-secundario);">Cobre sem destruir amizades.</p>
+                </div>
+                <div class="card" onclick="navegar('aba-avisos')" style="cursor:pointer; border-left: 4px solid var(--cor-primaria);">
+                    <h3>👼 Toque de Anjo</h3>
+                    <p style="font-size: 0.8rem; color: var(--texto-secundario);">Avisos anônimos para o bem do outro.</p>
+                </div>
+                <div class="card" onclick="navegar('aba-desculpas')" style="cursor:pointer; border-left: 4px solid var(--cor-secundaria);">
+                    <h3>🛑 Desmarca Fácil</h3>
+                    <p style="font-size: 0.8rem; color: var(--texto-secundario);">Cancele planos com elegância.</p>
+                </div>
+            </div>
+
+            <div id="aba-cobrar" class="page">
+                <h2 style="margin-bottom: 15px;">Cobrança Amigável</h2>
+                <div class="form-group"><input type="tel" id="cob-whats" placeholder="WhatsApp (DDD + Número)"></div>
+                <div class="form-group"><input type="text" id="cob-nome" placeholder="Nome do Devedor"></div>
+                <div class="form-group"><input type="number" id="cob-valor" placeholder="Valor (R$)"></div>
+                <div class="form-group"><input type="text" id="cob-motivo" placeholder="Referente a..."></div>
+                <button class="btn-principal" onclick="gerarCobranca()">Gerar Link de Cobrança</button>
+            </div>
+
+            <div id="aba-avisos" class="page">
+                <h2 style="margin-bottom: 15px;">Toque de Anjo (Anônimo)</h2>
+                <p style="font-size: 0.85rem; color: var(--texto-secundario); margin-bottom: 15px;">Mande um aviso impessoal para salvar alguém de um constrangimento.</p>
+                <div class="form-group"><input type="tel" id="anjo-whats" placeholder="WhatsApp do Alvo"></div>
+                <div class="form-group">
+                    <select id="anjo-motivo">
+                        <option value="dente">Alface/Sujeira no dente</option>
+                        <option value="ziper">Zíper da calça aberto</option>
+                        <option value="cheiro">Aviso delicado de desodorante vencido</option>
+                        <option value="falador">Monopolizando a reunião (Fala muito)</option>
+                    </select>
+                </div>
+                <button class="btn-principal" onclick="gerarAnjo()">Enviar Toque de Anjo</button>
+            </div>
+
+            <div id="aba-desculpas" class="page">
+                <h2 style="margin-bottom: 15px;">Desmarca Fácil</h2>
+                <div class="form-group"><input type="tel" id="desc-whats" placeholder="WhatsApp da Pessoa/Grupo"></div>
+                <div class="form-group">
+                    <select id="desc-motivo">
+                        <option value="bateria">Bateria Social Esgotada (Sincero)</option>
+                        <option value="imprevisto">Imprevisto Doméstico (Cano estourou)</option>
+                        <option value="trabalho">Caos no Trabalho (Chefe chamou)</option>
+                    </select>
+                </div>
+                <button class="btn-principal btn-alerta" onclick="gerarDesculpa()">Gerar Desculpa Oficial</button>
+            </div>
+
+            <footer>Web Soluções M.Krupp todos os direitos reservados.</footer>
+        </div>
+
+        <nav class="menu-inferior">
+            <button class="menu-item active" onclick="navegar('aba-home', this)"><span>🏠</span>Início</button>
+            <button class="menu-item" onclick="navegar('aba-cobrar', this)"><span>💸</span>Cobrar</button>
+            <button class="menu-item" onclick="navegar('aba-avisos', this)"><span>👼</span>Avisar</button>
+            <button class="menu-item" onclick="navegar('aba-desculpas', this)"><span>🛑</span>Fugir</button>
+        </nav>
+    </div>
+
+    <div id="tela-resgate" onclick="this.style.display='none'">
+        <h1 style="font-size: 3rem; margin-bottom: 20px;">⚠️ ALERTA</h1>
+        <p style="font-size: 1.2rem; text-align: center; padding: 20px;">FALHA CRÍTICA NO SERVIDOR.<br>INTERVENÇÃO IMEDIATA NECESSÁRIA.</p>
+        <p style="font-size: 0.8rem; margin-top: 50px;">(Toque na tela para fechar)</p>
+    </div>
+
+    <script>
+        // REGISTRAR O SERVICE WORKER (Para instalar como App)
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').then(() => console.log("PWA Ativo!"));
+        }
+
+        // NAVEGAÇÃO
+        function navegar(id, btn) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            
+            if(btn) {
+                document.querySelectorAll('.menu-item').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            }
+        }
+
+        // FUNÇÃO UNIVERSAL PARA ABRIR WHATSAPP
+        function mandarWhats(numero, texto) {
+            if(!numero) { alert("Preencha o número do WhatsApp!"); return; }
+            numero = numero.replace(/\D/g, '');
+            window.open(`https://api.whatsapp.com/send?phone=55${numero}&text=${encodeURIComponent(texto)}`, '_blank');
+        }
+
+        // LÓGICA DE COBRANÇA
+        function gerarCobranca() {
+            let n = document.getElementById('cob-nome').value || "Cliente";
+            let v = document.getElementById('cob-valor').value || "0";
+            let m = document.getElementById('cob-motivo').value || "serviços/produtos";
+            let w = document.getElementById('cob-whats').value;
+            let txt = `🤖 *NOTIFICAÇÃO DE SISTEMA*\n\nOlá, ${n}. O sistema de faturamento detectou uma pendência de R$ ${v} referente a: ${m}.\n\nPor favor, regularize para evitarmos bloqueios. Mensagem automática.`;
+            mandarWhats(w, txt);
+        }
+
+        // LÓGICA TOQUE DE ANJO
+        function gerarAnjo() {
+            let w = document.getElementById('anjo-whats').value;
+            let m = document.getElementById('anjo-motivo').value;
+            let msg = {
+                'dente': "👼 *TOQUE DE ANJO ANÔNIMO*\n\nAlguém que quer o seu bem pediu pro nosso sistema te avisar: Tem uma sujeirinha no seu dente! Dá uma checada no espelho rapidão pra manter o sorriso impecável. 😉",
+                'ziper': "👼 *TOQUE DE ANJO ANÔNIMO*\n\nAlerta de amigo: Seu zíper tá aberto! Arruma aí rapidinho, ninguém viu. 🤫",
+                'cheiro': "👼 *TOQUE DE ANJO ANÔNIMO*\n\nEsta é uma mensagem anônima gerada pelo sistema. Um amigo próximo sugeriu que você renove o desodorante hoje. Não leve a mal, quem avisa amigo é! 💙",
+                'falador': "👼 *TOQUE DE ANJO ANÔNIMO*\n\nPsst! A galera tá curtindo a conversa, mas que tal deixar os outros falarem um pouquinho também na roda? Respira! 😅"
+            };
+            mandarWhats(w, msg[m]);
+        }
+
+        // LÓGICA DESMARCA FÁCIL
+        function gerarDesculpa() {
+            let w = document.getElementById('desc-whats').value;
+            let m = document.getElementById('desc-motivo').value;
+            let msg = {
+                'bateria': "🤖 *STATUS OFICIAL*\n\nA bateria social desta pessoa atingiu 1%. Por recomendação médica (e do bom senso), a presença dela no evento de hoje foi cancelada. Ela manda beijos e promete compensar na próxima! 🔋🪫",
+                'imprevisto': "🚨 *BOLETIM DOMÉSTICO*\n\nInfelizmente, um imprevisto estrutural (algo quebrou/vazou na casa) exige a presença imediata desta pessoa. Evento desmarcado com sucesso. 🛠️",
+                'trabalho': "💼 *INTERVENÇÃO CORPORATIVA*\n\nO caos reinou no trabalho e esta pessoa foi sugada para uma reunião de emergência. Baixa confirmada no rolê de hoje. Sobreviveremos."
+            };
+            mandarWhats(w, msg[m]);
+        }
+
+        // LÓGICA DE EMERGÊNCIA (Fingir que o celular travou num alarme para ter desculpa de ir embora)
+        function ativarResgate() {
+            setTimeout(() => {
+                document.getElementById('tela-resgate').style.display = 'flex';
+                // Vibra o celular se suportado
+                if(navigator.vibrate) navigator.vibrate([500, 200, 500, 200, 500]);
+            }, 3000); // Demora 3 segundos para parecer natural
+            alert("O alarme vai disparar em 3 segundos. Guarde o celular no bolso e aja naturalmente até ele tocar!");
+        }
+    </script>
+</body>
+</html>
